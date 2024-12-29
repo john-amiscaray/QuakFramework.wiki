@@ -1,5 +1,3 @@
-> Work In Progress
-
 In this guide, we'll go over how to create a simple Quak Application from scratch so you can get a gist of the typical workflow. For this guide we'll assume that you:
 
 * have an intermediate to advanced understanding of Java
