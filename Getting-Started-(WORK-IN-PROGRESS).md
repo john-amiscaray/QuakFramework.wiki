@@ -26,4 +26,24 @@ public class Main {
 }
 ```
 
-This starts a new web application and then calls the `Application#await` method to block while our web application hasn't terminated yet. Within the `WebStarted.beginWebApplication` method, Quak scans your project for classes (known as controllers) to use to handle HTTP requests.
+This starts a new web application and then calls the `Application#await` method to block while our web application hasn't terminated yet. Within the `WebStarted.beginWebApplication` method, Quak scans your project for classes (known as controllers) to use to handle HTTP requests. Let's have a look at how Quak expects these classes to look like:
+
+```java
+package io.john.amiscaray.test.controllers;
+
+import io.john.amiscaray.quak.http.request.Request;
+import io.john.amiscaray.quak.http.request.RequestMethod;
+import io.john.amiscaray.quak.http.response.Response;
+import io.john.amiscaray.quak.web.controller.annotation.Controller;
+import io.john.amiscaray.quak.web.handler.annotation.Handle;
+
+@Controller
+public class HelloWorldController {
+
+    @Handle(path="/greeting", method = RequestMethod.GET)
+    public Response<String> greet(Request<Void> request) {
+        return Response.of("Hello World!");
+    }
+
+}
+```
