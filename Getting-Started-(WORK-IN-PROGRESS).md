@@ -1,8 +1,13 @@
+## Introduction
+
 In this guide, we'll go over how to create a simple Quak Application from scratch so you can get a gist of the typical workflow. For this guide we'll assume that you:
 
 * have an intermediate to advanced understanding of Java
 * have a basic understanding of Maven
 * have an understanding of REST APIs
+* understand the Java Hibernate framework for ORM
+
+## Project Setup and Creating a Simple Controller
 
 First, create a maven project and add `quak.core` and `quak.web` as dependencies of the project (refer to the [installation guide](https://github.com/john-amiscaray/QuakFramework/wiki/Installation) to help you set this up). Then, create a class called `Main` like so:
 
@@ -26,7 +31,7 @@ public class Main {
 }
 ```
 
-This starts a new web application and then calls the `Application#await` method to block while our web application hasn't terminated yet. Within the `WebStarted.beginWebApplication` method, Quak scans your project for classes (known as controllers) to use to handle HTTP requests. Let's have a look at how Quak expects these classes to look like:
+This starts a new web application and then calls the `Application#await` method to block while our web application hasn't terminated yet. Within the `WebStarted.beginWebApplication` method, Quak scans your project for classes (known as controllers) to use to handle HTTP requests. Let's have a look at what Quak expects these classes to look like:
 
 ```java
 package io.john.amiscaray.test.controllers;
@@ -43,6 +48,288 @@ public class HelloWorldController {
     @Handle(path="/greeting", method = RequestMethod.GET)
     public Response<String> greet(Request<Void> request) {
         return Response.of("Hello World!");
+    }
+
+}
+```
+Here, we create a simple method accepting an `io.john.amiscaray.quak.http.request.Request` object and returning an `io.john.amiscaray.quak.http.response.Response` object. The type argument passed to each object corresponds to a class representing the HTTP request/response body. So in this example, we expect a request without a request body (void) and return a text response.
+
+## CRUD Operations and the Quak API Generator
+
+Now, let's see how we can implement some basic CRUD operations. First, let's start off by creating a Hibernate entity:
+
+```java
+package io.john.amiscaray.test.orm;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import lombok.*;
+
+
+@Entity
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+    private String major;
+    private String name;
+    private Float gpa;
+
+}
+```
+
+For that entity, let's create a corresponding DTO class for representing this data in request/response bodies:
+
+```java
+package io.john.amiscaray.test.models;
+
+import io.john.amiscaray.test.orm.StudentTableEntry;
+import lombok.*;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@ToString
+@Getter
+public class StudentDTO {
+
+    private String name;
+    private String major;
+    private Float gpa;
+    
+}
+```
+
+From here, we can go ahead and write a controller for the GET/POST/PATCH/PUT/DELETE operations ourselves but Quak can automate the creation of common REST endpoint patterns using a Maven plugin. First, add the following plugin to the plugins section of your project's `pom.xml`:
+
+```xml
+<plugin>
+    <groupId>io.john.amiscaray</groupId>
+    <artifactId>quak.framework.generator</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <executions>
+        <execution>
+            <goals>
+                <goal>generate-controllers</goal>
+            </goals>
+            <phase>process-sources</phase>
+            <configuration>
+                <rootPackage>io.john.amiscaray.test</rootPackage>
+                <targetPackage>io.john.amiscaray.test.controllers</targetPackage>
+            </configuration>
+        </execution>
+    </executions>
+</plugin>
+```
+
+Along with the following dependency:
+
+```xml
+<dependency>
+    <groupId>io.john.amiscaray</groupId>
+    <artifactId>quak.framework.generator-model</artifactId>
+    <version>1.0-SNAPSHOT</version>
+</dependency>
+```
+
+With that, we can make some minor edits to our entity and DTO classes so the plugin can figure out how to generate the controller:
+
+```java
+package io.john.amiscaray.test.orm;
+
+import io.john.amiscaray.quak.generator.api.ModelGenerator;
+import io.john.amiscaray.test.models.StudentDTO;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import lombok.*;
+
+
+@Entity
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class Student {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+    private String major;
+    private String name;
+    private Float gpa;
+
+    public Student(String major, String name, Float gpa) {
+        this.major = major;
+        this.name = name;
+        this.gpa = gpa;
+    }
+
+    @ModelGenerator
+    public static StudentDTO toStudentDTO(Student student) {
+        return new StudentDTO(student.getMajor(), student.getName(), student.getGpa());
+    }
+
+}
+```
+
+```java
+package io.john.amiscaray.test.models;
+
+import io.john.amiscaray.quak.generator.api.EntityGenerator;
+import io.john.amiscaray.quak.generator.api.RestModel;
+import io.john.amiscaray.test.orm.Student;
+import lombok.*;
+
+@RestModel(dataClass = Student.class)
+@AllArgsConstructor
+@NoArgsConstructor
+@ToString
+@Getter
+public class StudentDTO {
+
+    private String name;
+    private String major;
+    private Float gpa;
+
+    @EntityGenerator
+    public static Student toEntity(StudentDTO dto) {
+        return new Student(dto.major, dto.name, dto.gpa);
+    }
+
+}
+```
+
+Now, when running `mvn install` Quak will output the following controller added to your compiled sources:
+
+```java
+package io.john.amiscaray.test.controllers;
+
+import io.john.amiscaray.quak.core.di.provider.annotation.Instantiate;
+import io.john.amiscaray.quak.http.request.DynamicPathRequest;
+import io.john.amiscaray.quak.http.request.Request;
+import io.john.amiscaray.quak.http.request.RequestMethod;
+import io.john.amiscaray.quak.http.response.Response;
+import io.john.amiscaray.test.models.StudentDTO;
+import io.john.amiscaray.test.orm.Student;
+import io.john.amiscaray.quak.data.DatabaseProxy;
+import io.john.amiscaray.quak.web.controller.annotation.Controller;
+import io.john.amiscaray.quak.web.handler.annotation.Handle;
+
+import java.util.HashMap;
+import java.util.List;
+
+@Controller
+public class StudentDTOController {
+
+    private DatabaseProxy databaseProxy;
+
+    @Instantiate
+    public StudentDTOController(DatabaseProxy databaseProxy) {
+        this.databaseProxy = databaseProxy;
+    }
+
+    @Handle(method = RequestMethod.POST, path = "/studentdto")
+    public Response<Void> saveStudentDTO(Request<StudentDTO> request) {
+        var studentdto = request.body();
+        var entity = StudentDTO.toEntity(studentdto);
+        databaseProxy.persist(entity);
+
+        var headers = new HashMap<String, String>();
+        headers.put("Location", "/studentdto/" + entity.getId());
+
+        return new Response(headers, 201, null);
+    }
+
+    @Handle(method = RequestMethod.GET, path = "/studentdto")
+    public Response<List<StudentDTO>> getAllStudentDTO(Request<Void> request) {
+        return Response.of(
+            databaseProxy.queryAll(Student.class)
+                .stream()
+                .map(Student::toStudentDTO)
+                .toList()
+        );
+    }
+
+    @Handle(method = RequestMethod.GET, path = "/studentdto/{id}Long")
+    public Response<StudentDTO> getStudentDTO(DynamicPathRequest<Void> request) {
+        try {
+            var id = Long.parseLong(request.pathVariables().get("id"));
+            var fetched = databaseProxy.fetchById(id, Student.class);
+
+            if (fetched == null) {
+                return new Response(404, null);
+            }
+
+            return Response.of(Student.toStudentDTO(fetched));
+        } catch (NumberFormatException e) {
+            return new Response(404, null);
+        }
+    }
+
+    @Handle(method = RequestMethod.DELETE, path = "/studentdto/{id}Long")
+    public Response<Void> deleteStudentDTO(DynamicPathRequest<Void> request) {
+        try {
+            var id = Long.parseLong(request.pathVariables().get("id"));
+
+            try {
+                databaseProxy.delete(id, Student.class);
+            } catch (IllegalArgumentException e) {
+                return new Response(404, null);
+            }
+
+            return new Response(204, null);
+        } catch (NumberFormatException e) {
+            return new Response(404, null);
+        }
+    }
+
+    @Handle(method = RequestMethod.PUT, path = "/studentdto/{id}Long")
+    public Response<Void> putStudentDTO(DynamicPathRequest<StudentDTO> request) {
+        try {
+            var id = Long.parseLong(request.pathVariables().get("id"));
+
+            var entity = StudentDTO.toEntity(request.body());
+            entity.setId(id);
+            var isUpdate = databaseProxy.put(entity, id, Student.class);
+
+            if (isUpdate) {
+                return new Response(204, null);
+            } else {
+                var headers = new HashMap<String, String>();
+                headers.put("Location", "/studentdto/" + entity.getId());
+
+                return new Response(headers, 201, null);
+            }
+        } catch (NumberFormatException e) {
+            return new Response(404, null);
+        }
+    }
+
+    @Handle(method = RequestMethod.PATCH, path = "/studentdto/{id}Long")
+    public Response<Void> patchStudentDTO(DynamicPathRequest<StudentDTO> request) {
+        try {
+            var id = Long.parseLong(request.pathVariables().get("id"));
+
+            var entity = StudentDTO.toEntity(request.body());
+            entity.setId(id);
+            var foundEntity = databaseProxy.patch(entity, id, Student.class);
+
+            if (foundEntity) {
+                return new Response(204, null);
+            } else {
+                return new Response(404, null);
+            }
+        } catch (NumberFormatException e) {
+            return new Response(404, null);
+        }
     }
 
 }
