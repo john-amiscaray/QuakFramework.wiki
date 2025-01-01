@@ -52,7 +52,7 @@ public class HelloWorldController {
 
 }
 ```
-Here, we create a simple method accepting an `io.john.amiscaray.quak.http.request.Request` object and returning an `io.john.amiscaray.quak.http.response.Response` object. The type argument passed to each object corresponds to a class representing the HTTP request/response body. So in this example, we expect a request without a request body (void) and return a text response.
+Here, we create a simple method accepting a `Request` object and returning a `Response` object. The type argument passed to each object corresponds to a class representing the HTTP request/response body. So in this example, we expect a request without a request body (void) and return a text response.
 
 ## Implementing CRUD Operations with the Quak API Generator
 
@@ -339,6 +339,6 @@ As you can see, Quak generated some standard REST endpoints for fetching by ID, 
 
 ## Quak Controllers
 
-As you can see from the generated controller and the controller we created at the start of this guide, Quak controllers are annotated using the `io.john.amiscaray.quak.web.controller.annotation.Controller` annotation and contain methods accepting a `Request` object and returning a `Response` object. Each of these methods should be annotated with the `io.john.amiscaray.quak.web.handler.annotation.Handle` annotation which specifies an HTTP method and a URL path. These URL paths are relative to a parent path that can be specified in the `@Controller` annotation of the class (this value defaults to an empty string meaning your methods' paths are relative to the root of your API). Additionally, you'll notice that in the generated code above, the class has a constructor annotated with an `io.john.amiscaray.quak.core.di.provider.annotation.Instantiate` annotation. This is used for Quak's dependency injection framework to know how to instantiate this controller at runtime. When this gets instantiated, Quak uses an `io.john.amiscaray.quak.data.DatabaseProxy` instance that it instantiates itself.
+As you can see from the generated controller and the controller we created at the start of this guide, Quak controllers are annotated using the `@Controller` annotation and contain methods accepting a `Request` object and returning a `Response` object. Each of these methods should be annotated with the `@Handle` annotation which specifies an HTTP method and a URL path. These URL paths are relative to a parent path that can be specified in the `@Controller` annotation of the class (this value defaults to an empty string meaning your methods' paths are relative to the root of your API). Additionally, you'll notice that in the generated code above, the class has a constructor annotated with an `@Instantiate` annotation. This is used for Quak's dependency injection framework to know how to instantiate this controller at runtime. When this gets instantiated, Quak uses a `DatabaseProxy` instance that it instantiates itself.
 
 As for how the `@Handle` methods work, let's start with the first one that Quak generated for us (`StudentDTOController#saveStudentDTO`). Here, you can see that we can retrieve the request body using a `Request#body` method. In that example,
