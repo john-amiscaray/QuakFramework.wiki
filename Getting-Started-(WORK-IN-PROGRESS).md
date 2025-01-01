@@ -381,3 +381,16 @@ public Response<StudentDTO> getStudentDTO(DynamicPathRequest<Void> request) {
 
 You'll notice that the path passed to the `@Handle` annotation ends with a _"{id}Long"_ subpath. This means that the path ends with a path variable named _"id"_ of type `Long`. We can retrieve the value of this path variable using the `request.pathVariables().get("id")` statement above. Using this ID, we can use the `DatabaseProxy` instance to query the database for a student with that ID.
 
+## Configuring CORS
+
+Now, the next most important step is to configure CORS so our backend can be called from a web application on a browser. To do this first, we need to add the `quak.framework.security` dependency:
+
+```java
+<dependency>
+    <groupId>io.john.amiscaray</groupId>
+    <artifactId>quak.framework.security</artifactId>
+    <version>1.0-SNAPSHOT</version>
+</dependency>
+```
+
+Additionally, you'll notice that alongside our controller, Quak also generated for us a `module-info.java` file (see [this](https://www.oracle.com/ca-en/corporate/features/understanding-java-9-modules.html) for info on java modules).
