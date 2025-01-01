@@ -3,6 +3,8 @@
 * [Introduction](#introduction)
 * [Project Setup and Creating a Simple Controller](#project-setup-and-creating-a-simple-controller)
 * [Implementing CRUD Operations with the Quak API Generator](#implementing-crud-operations-with-the-quak-api-generator)
+* [Quak Controllers](#quak-controllers)
+* [Configuring CORS](#configuring-cors)
 
 ## Introduction
 
