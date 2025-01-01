@@ -393,4 +393,39 @@ Now, the next most important step is to configure CORS so our backend can be cal
 </dependency>
 ```
 
-Additionally, you'll notice that alongside our controller, Quak also generated for us a `module-info.java` file (see [this](https://www.oracle.com/ca-en/corporate/features/understanding-java-9-modules.html) for info on java modules).
+Additionally, you'll notice that alongside our controller, Quak also generated for us a `module-info.java` file (see [this](https://www.oracle.com/ca-en/corporate/features/understanding-java-9-modules.html) for info on java modules). To properly use this security module, we need our `module-info.java` to declare that we are using it. To do so, we can create a `resources/module-info.template` file containing that declaration:
+
+```
+module io.john.amiscaray.test {
+    requires quak.framework.security;
+}
+```
+
+Now, when Quak creates the `module-info.java` file, it will use this as a template so it will insert its own declarations below our own:
+
+```java
+module io.john.amiscaray.test {
+    requires quak.framework.security;
+
+    // GENERATED SOURCES:
+    exports io.john.amiscaray.test.controllers to quak.framework.core, quak.framework.web;
+    
+    // Rules for RestModels
+    opens io.john.amiscaray.test.models to com.fasterxml.jackson.databind;
+    // Rules for Entities
+    opens io.john.amiscaray.test.orm to org.hibernate.orm.core;
+    // Rules for DI Components
+    opens io.john.amiscaray.test.security to quak.framework.core;
+    
+    requires quak.framework.core;
+    requires quak.framework.data;
+    requires quak.framework.generator.model;
+    requires quak.framework.web;
+    requires quak.framework.web.model;
+    requires jakarta.persistence;
+    requires static lombok;
+    requires org.reflections;
+}
+```
+
+With that setup out of the way, let's actually configure CORS.
