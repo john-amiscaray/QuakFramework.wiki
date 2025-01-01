@@ -594,4 +594,4 @@ public class SecurityConfigProvider {
 }
 ```
 
-The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation will be secured.
+The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation will be secured (i.e., POST, PATCH, PUT, DELETE).
