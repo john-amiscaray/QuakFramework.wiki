@@ -428,4 +428,35 @@ module io.john.amiscaray.test {
 }
 ```
 
-With that setup out of the way, let's actually configure CORS.
+With that setup out of the way, let's actually configure CORS. To do so, we need to provide Quak with a `SecurityConfig` instance it will use to configure our API's security. To do so, we can use Quak's dependency injection framework:
+
+```java
+package io.john.amiscaray.test.security;
+
+import io.john.amiscaray.quak.core.di.provider.annotation.Provide;
+import io.john.amiscaray.quak.core.di.provider.annotation.Provider;
+import io.john.amiscaray.quak.security.config.CORSConfig;
+import io.john.amiscaray.quak.security.config.SecurityConfig;
+import io.john.amiscaray.quak.security.di.SecurityDependencyIDs;
+
+import java.util.List;
+
+@Provider
+public class SecurityConfigProvider {
+
+    @Provide(dependencyName = SecurityDependencyIDs.SECURITY_CONFIG_DEPENDENCY_NAME)
+    public SecurityConfig provideSecurityConfig() {
+        return SecurityConfig
+                .builder()
+                .securePathWithCorsConfig("/*", CORSConfig.builder()
+                        .allowOrigin("http://localhost:4200")
+                        .allowAllHeaders(true)
+                        .allowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"))
+                        .build())
+                .build();
+    }
+
+}
+```
+
+Using the `@Provider` annotation, we declare that we will use this class to provide a dependency to Quak's `ApplicationContext` (the class responsible for holding all of our application's dependencies). Then, we declare a method using the `@Provide` method which declares a `dependencyName` which Quak will use to know this is the `SecurityConfig` to use for our application. This method then returns a `SecurityConfig` instance which allows CORS for all endpoints to a _"http://localhost:4200"_ host.
