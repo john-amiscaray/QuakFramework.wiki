@@ -378,3 +378,6 @@ public Response<StudentDTO> getStudentDTO(DynamicPathRequest<Void> request) {
     }
 }
 ```
+
+You'll notice that the path passed to the `@Handle` annotation ends with a _"{id}Long"_ subpath. This means that the path ends with a path variable named _"id"_ of type `Long`. We can retrieve the value of this path variable using the `request.pathVariables().get("id")` statement above. Using this ID, we can use the `DatabaseProxy` instance to query the database for a student with that ID.
+
