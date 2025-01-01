@@ -341,4 +341,40 @@ As you can see, Quak generated some standard REST endpoints for fetching by ID, 
 
 As you can see from the generated controller and the controller we created at the start of this guide, Quak controllers are annotated using the `@Controller` annotation and contain methods accepting a `Request` object and returning a `Response` object. Each of these methods should be annotated with the `@Handle` annotation which specifies an HTTP method and a URL path. These URL paths are relative to a parent path that can be specified in the `@Controller` annotation of the class (this value defaults to an empty string meaning your methods' paths are relative to the root of your API). Additionally, you'll notice that in the generated code above, the class has a constructor annotated with an `@Instantiate` annotation. This is used for Quak's dependency injection framework to know how to instantiate this controller at runtime. When this gets instantiated, Quak uses a `DatabaseProxy` instance that it instantiates itself.
 
-As for how the `@Handle` methods work, let's start with the first one that Quak generated for us (`StudentDTOController#saveStudentDTO`). Here, you can see that we can retrieve the request body using a `Request#body` method. In that example,
+As for how the `@Handle` methods work, let's start with the first one that Quak generated for us:
+
+```java
+@Handle(method = RequestMethod.POST, path = "/studentdto")
+public Response<Void> saveStudentDTO(Request<StudentDTO> request) {
+    var studentdto = request.body();
+    var entity = StudentDTO.toEntity(studentdto);
+    databaseProxy.persist(entity);
+
+    var headers = new HashMap<String, String>();
+    headers.put("Location", "/studentdto/" + entity.getId());
+
+    return new Response(headers, 201, null);
+}
+```
+
+Here, you can see that we can retrieve the request body using a `Request#body` method. In that example, we then use the `StudentDTO#toEntity` method we defined to convert the DTO passed through the request body into a corresponding Hibernate entity. Then, using the entity, we save it using the `DatabaseProxy` instance and return a response with a header containing the path to the newly created resource.
+
+Now, let's look at the method implementing the endpoint for retrieving a student by ID:
+
+```java
+@Handle(method = RequestMethod.GET, path = "/studentdto/{id}Long")
+public Response<StudentDTO> getStudentDTO(DynamicPathRequest<Void> request) {
+    try {
+        var id = Long.parseLong(request.pathVariables().get("id"));
+        var fetched = databaseProxy.fetchById(id, Student.class);
+
+        if (fetched == null) {
+            return new Response(404, null);
+        }
+
+        return Response.of(Student.toStudentDTO(fetched));
+    } catch (NumberFormatException e) {
+        return new Response(404, null);
+    }
+}
+```
