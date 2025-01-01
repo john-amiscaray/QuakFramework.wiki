@@ -1,3 +1,9 @@
+## Table of Contents
+
+* [Introduction](#introduction)
+* [Project Setup and Creating a Simple Controller](#project-setup-and-creating-a-simple-controller)
+* [Implementing CRUD Operations with the Quak API Generator](#implementing-crud-operations-with-the-quak-api-generator)
+
 ## Introduction
 
 In this guide, we'll go over how to create a simple Quak Application from scratch so you can get a gist of the typical workflow. For this guide we'll assume that you:
