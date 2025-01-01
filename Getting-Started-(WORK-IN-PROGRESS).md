@@ -4,6 +4,7 @@
 * [Implementing CRUD Operations with the Quak API Generator](#implementing-crud-operations-with-the-quak-api-generator)
 * [Quak Controllers](#quak-controllers)
 * [Configuring CORS](#configuring-cors)
+* [Role-based Access Control With JWT](#role-based-access-control-with-jwt)
 
 ## Introduction
 
@@ -467,3 +468,130 @@ public class SecurityConfigProvider {
 ```
 
 Using the `@Provider` annotation, we declare that we will use this class to provide a dependency to Quak's `ApplicationContext` (the class responsible for holding all of our application's dependencies). Then, we declare a method using the `@Provide` method which declares a `dependencyName` which Quak will use to know this is the `SecurityConfig` to use for our application. This method then returns a `SecurityConfig` instance which allows CORS for all endpoints to a _"http://localhost:4200"_ host.
+
+## Role-based Access Control With JWT
+
+Now, let's start securing our API using a role-based access control strategy using JWT. First, let's create a class to define what roles we'll use for our application:
+
+```java
+package io.john.amiscaray.test.security;
+
+import io.john.amiscaray.quak.security.auth.principal.role.Role;
+
+public class Roles {
+
+    public static Role user() {
+        return () -> "USER";
+    }
+
+    public static Role admin() {
+        return () -> "ADMIN";
+    }
+
+}
+```
+
+Now, let's create an implementation of the `Authenticator` interface provided to us by `quak.framework.security`. For this example, we'll use hard-coded users but in the real world, you'd need to use a `DatabaseProxy` instance to query for users and validate them:
+
+```java
+package io.john.amiscaray.test.security;
+
+import io.john.amiscaray.quak.core.di.provider.annotation.ManagedType;
+import io.john.amiscaray.quak.security.auth.Authenticator;
+import io.john.amiscaray.quak.security.auth.credentials.Credentials;
+import io.john.amiscaray.quak.security.auth.principal.Principal;
+import io.john.amiscaray.quak.security.auth.principal.RoleAttachedPrincipal;
+import io.john.amiscaray.quak.security.auth.principal.role.Role;
+import io.john.amiscaray.quak.security.di.SecurityDependencyIDs;
+
+import java.util.Optional;
+
+@ManagedType(dependencyName = SecurityDependencyIDs.AUTHENTICATOR_DEPENDENCY_NAME, dependencyType = Authenticator.class)
+public class SimpleAuthenticator implements Authenticator {
+
+    private static final RoleAttachedPrincipal JOHN = new RoleAttachedPrincipal() {
+        @Override
+        public Role[] getRoles() {
+            return new Role[] { Roles.user() };
+        }
+
+        @Override
+        public String getSecurityID() {
+            return "Johnny Boy";
+        }
+    };
+
+    private static final RoleAttachedPrincipal ELLI = new RoleAttachedPrincipal() {
+        @Override
+        public Role[] getRoles() {
+            return new Role[] { Roles.admin() };
+        }
+
+        @Override
+        public String getSecurityID() {
+            return "Elli";
+        }
+    };
+
+    @Override
+    public Optional<Principal> lookupPrincipal(String s) {
+        if (s.equals(JOHN.getSecurityID())) {
+            return Optional.of(JOHN);
+        } else if (s.equals(ELLI.getSecurityID())) {
+            return Optional.of(ELLI);
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<Principal> lookupPrincipal(Credentials credentials) {
+        if (credentials.getUsername().equals("John") && credentials.getPassword().equals("password")) {
+            return Optional.of(JOHN);
+        } else if (credentials.getUsername().equals("Elli") && credentials.getPassword().equals("password")) {
+            return Optional.of(ELLI);
+        }
+        return Optional.empty();
+    }
+
+}
+```
+
+Here, we implement two methods from the `Authenticator` interface: `Authenticator#lookupPrincipal` accepting a `String` (the user's security ID), and `Authenticator#lookupPrincipal` accepting a `Credentials` object. Each of these methods validate a given security ID or credentials and returns either an `Optional` containing a `Principal` implementation used to identify the user, or an empty `Optional` if the credentials are invalid. With that, we can update our `SecurityConfig`:
+
+```java
+package io.john.amiscaray.test.security;
+
+import io.john.amiscaray.quak.core.di.provider.annotation.Provide;
+import io.john.amiscaray.quak.core.di.provider.annotation.Provider;
+import io.john.amiscaray.quak.security.config.CORSConfig;
+import io.john.amiscaray.quak.security.config.EndpointMapping;
+import io.john.amiscaray.quak.security.config.SecurityConfig;
+import io.john.amiscaray.quak.security.di.AuthenticationStrategy;
+import io.john.amiscaray.quak.security.di.SecurityDependencyIDs;
+
+import java.util.List;
+
+@Provider
+public class SecurityConfigProvider {
+
+    @Provide(dependencyName = SecurityDependencyIDs.SECURITY_CONFIG_DEPENDENCY_NAME)
+    public SecurityConfig provideSecurityConfig() {
+        return SecurityConfig
+                .builder()
+                .authenticationStrategy(AuthenticationStrategy.JWT)
+                .securePathWithRole(new EndpointMapping(
+                        "/studentdto/*",
+                        List.of(EndpointMapping.RequestMethodMatcher.ANY_MODIFYING)
+                ), List.of(Roles.admin()))
+                .securePathWithCorsConfig("/*", CORSConfig.builder()
+                        .allowOrigin("http://localhost:4200")
+                        .allowAllHeaders(true)
+                        .allowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"))
+                        .build())
+                .build();
+    }
+
+}
+```
+
+The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation will be secured.
