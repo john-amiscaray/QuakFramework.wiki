@@ -594,4 +594,60 @@ public class SecurityConfigProvider {
 }
 ```
 
-The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation will be secured (i.e., POST, PATCH, PUT, DELETE).
+The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation will be secured (i.e., POST, PATCH, PUT, DELETE). Now we need a controller for issuing our JWTs:
+
+```java
+package io.john.amiscaray.test.controllers;
+
+import io.john.amiscaray.quak.core.di.provider.annotation.Instantiate;
+import io.john.amiscaray.quak.http.request.Request;
+import io.john.amiscaray.quak.http.request.RequestMethod;
+import io.john.amiscaray.quak.http.response.Response;
+import io.john.amiscaray.quak.security.auth.Authenticator;
+import io.john.amiscaray.quak.security.auth.credentials.Credentials;
+import io.john.amiscaray.quak.security.auth.exception.InvalidCredentialsException;
+import io.john.amiscaray.quak.security.auth.jwt.JwtUtil;
+import io.john.amiscaray.quak.web.controller.annotation.Controller;
+import io.john.amiscaray.quak.web.handler.annotation.Handle;
+import io.john.amiscaray.test.models.LoginRequestBody;
+
+@Controller
+public class JWTIssuerController {
+
+    private JwtUtil jwtUtil;
+    private Authenticator authenticator;
+
+    @Instantiate
+    public JWTIssuerController(JwtUtil jwtUtil, Authenticator authenticator) {
+        this.jwtUtil = jwtUtil;
+        this.authenticator = authenticator;
+    }
+
+    @Handle(path="/login", method = RequestMethod.POST)
+    public Response<String> login(Request<LoginRequestBody> request) {
+        var requestBody = request.body();
+        var credentials = new Credentials() {
+            @Override
+            public String getUsername() {
+                return requestBody.username();
+            }
+
+            @Override
+            public String getPassword() {
+                return requestBody.password();
+            }
+        };
+
+        try {
+            var authentication = authenticator.authenticate(credentials);
+            var jwt = jwtUtil.generateToken(authentication.getIssuedTo());
+            return Response.of(jwt);
+        } catch (InvalidCredentialsException e) {
+            return new Response<>(401, "Invalid credentials");
+        }
+    }
+
+}
+```
+
+Here, we inject our `Authenticator` instance and a `JWTUtil` instance provided to us by Quak. With that, our API should now be secured with JWT tokens required in the headers for any requests that modify resources.
