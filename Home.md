@@ -11,3 +11,5 @@ Welcome to the Quak Framework wiki! Here, you'll find everything you need to kno
 * [Quak Generator API](https://github.com/john-amiscaray/QuakFramework/wiki/Quak-Generator-API)
 * [Quak Security](https://github.com/john-amiscaray/QuakFramework/wiki/Quak-Security)
 * [Quak Web](https://github.com/john-amiscaray/QuakFramework/wiki/Quak-Web)
+
+For exact details on all the classes Quak has to offer, you can check out the [javadocs](https://john-amiscaray.github.io/QuakFramework/).
