@@ -17,7 +17,7 @@ In this guide, we'll go over how to create a simple Quak Application from scratc
 
 ## Project Setup and Creating a Simple Controller
 
-First, create a maven project and add `quak.core` and `quak.web` as dependencies of the project (refer to the [installation guide](https://github.com/john-amiscaray/QuakFramework/wiki/Installation) to help you set this up). Then, create a class called `Main` like so:
+First, create a maven project and add `quak.framework.core` and `quak.framework.web` as dependencies of the project (refer to the [installation guide](https://github.com/john-amiscaray/QuakFramework/wiki/Installation) to help you set this up). Then, create a class called `Main` like so:
 
 ```java
 package io.john.amiscaray.test;
@@ -136,7 +136,7 @@ From here, we can go ahead and write a controller for the GET/POST/PATCH/PUT/DEL
 </plugin>
 ```
 
-Along with the following dependency:
+The `rootPackage` argument corresponds to the package where your main class is located and the `targetPackage` argument is where you want your controllers to be generated. From there, add the following dependency:
 
 ```xml
 <dependency>
@@ -361,7 +361,7 @@ public Response<Void> saveStudentDTO(Request<StudentDTO> request) {
     var headers = new HashMap<String, String>();
     headers.put("Location", "/studentdto/" + entity.getId());
 
-    return new Response(headers, 201, null);
+    return new Response(headers, 201, null);=
 }
 ```
 
@@ -409,7 +409,7 @@ module io.john.amiscaray.test {
 }
 ```
 
-Now, when Quak creates the `module-info.java` file, it will use this as a template so it will insert its own declarations below our own:
+Now, when Quak creates the `module-info.java` file, it will use this as a template so it will insert its own declarations below ours:
 
 ```java
 module io.john.amiscaray.test {
@@ -594,7 +594,7 @@ public class SecurityConfigProvider {
 }
 ```
 
-The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation will be secured (i.e., POST, PATCH, PUT, DELETE). Now we need a controller for issuing our JWTs:
+The `.authenticationStrategy(AuthenticationStrategy.JWT)` statement specifies in our `SecurityConfig` that Quak will use an authentication filter expecting a JWT token in the header. Then the call to the `securePathWithRole` method specifies that any request matching the _"/studentdto/*"_ path with HTTP methods for a modifying operation (i.e., POST, PATCH, PUT, DELETE) will be secured so only admins can use them. Now we need a controller for issuing our JWTs:
 
 ```java
 package io.john.amiscaray.test.controllers;
