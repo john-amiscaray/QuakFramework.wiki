@@ -651,3 +651,7 @@ public class JWTIssuerController {
 ```
 
 Here, we inject our `Authenticator` instance and a `JWTUtil` instance provided to us by Quak. With that, our API should now be secured with JWT tokens required in the headers for any requests that modify resources. If we were to run this example, only the admin user will have access to these endpoints.
+
+## Conclusion
+
+With that, you should have a decent understanding of the fundamentals you need to use this framework. Next, try exploring the `quak.framework.data` module to understand how to write data queries and try making an API of your own with Quak!
