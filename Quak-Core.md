@@ -180,4 +180,4 @@ As alluded to earlier, a dependency provider is also added as a dependency to th
 
 ## ManagedTypes
 
-Application components that you can instantiate via constructor-based dependency injection are annotated with `@ManagedType` (see the example above). Like the annotation-based providers, these can be instantiated via constructor using the `@Instantiate` annotation. On application startup, these will be added to the application context.
+Application components that you can instantiate via constructor-based dependency injection are annotated with `@ManagedType` (see the [example above](#managedtype-annotation-example)). Like the annotation-based providers, these can be instantiated via constructor using the `@Instantiate` annotation. On application startup, these will be added to the application context.
