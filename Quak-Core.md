@@ -164,7 +164,7 @@ Quak resolves the application context at the start of your application's lifecyc
 
 ## The DependencyProvider Interface
 
-Dependencies are provided to Quak using the `DependencyProvider` interface. Whether you provide dependencies to the framework using an annotation-based approach or using JPMS service loading, dependency providers will be represented using this interface. This contains methods for retrieving the dependency ID of the dependency we are providing, retrieving the dependency IDs of the dependencies needed to instantiate this dependency, testing whether this dependency is required to start the application, retrieving an identifier of a list to aggregate this dependency to, and retrieving the provided dependency given the application context.
+Dependencies are provided to Quak using the `DependencyProvider` interface (see the [example above](#jpms-service-loading-strategy-example)). Whether you provide dependencies to the framework using an annotation-based approach or using JPMS service loading, dependency providers will be represented using this interface. This contains methods for retrieving the dependency ID of the dependency we are providing, retrieving the dependency IDs of the dependencies needed to instantiate this dependency, testing whether this dependency is required to start the application, retrieving an identifier of a list to aggregate this dependency to, and retrieving the provided dependency given the application context.
 
 ## Providing Dependencies Using Service Loading
 
