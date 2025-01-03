@@ -138,7 +138,27 @@ Dependencies in Quak are internally represented using the `io.john.amiscaray.qua
 
 ## ApplicationContext
 
-`io.john.amiscaray.quak.core.di.ApplicationContext` is an application singleton used to access dependencies. It contains methods for testing for dependencies and retrieving them by either their type or their dependency ID. Additionally, it has functionality for aggregating dependencies into a list.
+`ApplicationContext` is an application singleton used to access dependencies. It contains methods for asserting a dependency exists:
+
+```java
+ApplicationContext.getInstance().hasInstance(MyClass.class);
+// or
+ApplicationContext.getInstance().hasInstance(new DependencyID("myDependency", MyClass.class));
+```
+
+or retrieving them by either their type or their dependency ID:
+
+```java
+MyClass obj = ApplicationContext.getInstance().getInstance(MyClass.class);
+// or
+MyClass obj = ApplicationContext.getInstance().getInstance(new DependencyID("myDependency", MyClass.class));
+```
+
+It also has functionality for aggregating dependencies into a list using a [`@AggregateTo` Annotation](https://john-amiscaray.github.io/QuakFramework/quak.framework.core/io/john/amiscaray/quak/core/di/provider/annotation/AggregateTo.html) which can be placed on a `@Provide` method or an `@Instantiate` constructor. Using this, we can retrieve the list of dependencies like so:
+
+```java
+List<MyClass> instances = ApplicationContext.getInstance().getAggregateDependencies("Dependencies", MyClass.class);
+``` 
 
 Quak resolves the application context at the start of your application's lifecycle. This means that it goes through all the dependencies and attempts to instantiate all of them. Quak provides an application lifecycle hook for when the application context is loaded called `CONTEXT_LOADED`. If Quak fails to instantiate any required dependencies, the application will fail.
 
@@ -148,16 +168,16 @@ Dependencies are provided to Quak using the `io.john.amiscaray.quak.core.di.prov
 
 ## Providing Dependencies Using Service Loading
 
-Dependencies can be provided to application context using JPMS' service loading functionality. This can be done by implementing the above-mentioned DependencyProvider interface and adding a _provides_ statements in your application's module info.
+As seen above, dependencies can be provided to application context using JPMS' service loading functionality. This can be done by implementing the above-mentioned DependencyProvider interface and adding a _provides_ statements in your application's module info.
 
 > Note that your application needs a module-info.java file for Quak to provide some required dependencies for you (ex. quak.framework.data's DatabaseProxy). This can be generated for you using the quak.framework.generator maven plugin.
 
 ## Annotation-based Dependency Providers
 
-Dependency providers can be implemented using an annotation-based approach. A dependency provider can be represented by any class annotated with `io.john.amiscaray.quak.core.di.provider.annotation.Provider` these classes can contain methods annotated with `io.john.amiscaray.quak.core.di.provider.annotation.Provide` saying that the return value will be added to the application context. At the beginning of your application's lifecycle, these providers will be used to implement the DependencyProvider interface, get instantiated and added to the application context, then provide additional dependency using these `@Provide` methods.
+Dependency providers can be implemented using an annotation-based approach (see the `@Provider` and `@ManagedType` examples above). A dependency provider can be represented by any class annotated with `io.john.amiscaray.quak.core.di.provider.annotation.Provider` these classes can contain methods annotated with `io.john.amiscaray.quak.core.di.provider.annotation.Provide` saying that the return value will be added to the application context. At the beginning of your application's lifecycle, these providers will be used to implement the DependencyProvider interface, get instantiated and added to the application context, then provide additional dependency using these `@Provide` methods.
 
 As alluded to earlier, a dependency provider is also added as a dependency to the application context. Thus, we can use constructor-based dependency injection to instantiate the provider using a constructor annotated with `io.john.amiscaray.quak.core.di.provider.annotation.Instantiate`. Any parameters must first be instantiated into the application context. Similarly, each `@Provide` method can accept arguments for instances in the application context.
 
 ## ManagedTypes
 
-Application components that you can instantiate via constructor-based dependency injection are annotated with `io.john.amiscaray.quak.core.di.provider.annotation.ManagedType`. Like the annotation-based providers mentioned above, these can be instantiated via constructor using the `io.john.amiscaray.quak.core.di.provider.annotation.Instantiate` annotation. On application startup, these will be added to the application context.
+Application components that you can instantiate via constructor-based dependency injection are annotated with `@ManagedType` (see the example above). Like the annotation-based providers, these can be instantiated via constructor using the `@Instantiate` annotation. On application startup, these will be added to the application context.
