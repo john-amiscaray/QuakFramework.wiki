@@ -10,6 +10,8 @@ Quak represents an application using the `Application` class. This class include
 - `PRE_STOP` : Before the application stops.
 - `POST_STOP` : After the application stops.
 
+> Note that if you are starting up a `WebApplication` using the `WebStarter` class, you should use the `WebStarter#on` method to add the application lifecycle hooks. This is supposed to be called before the `WebStarter#beginWebApplication` method.
+
 ## Dependency Injection
 
 Quak framework has a robust API for dependency injection. Quak implements dependency injection using a combination of constructor-based dependency injection, annotation-based dependency providers, JPMS service loading, and an application singleton holding the dependencies. Using Quak's dependency injection, you can define dependencies using any of the following strategies:
